@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>MTU Youth Campus</title>
+<meta name="claude:search" content="Game 3D chạy trên trình duyệt: khuôn viên đại học thu nhỏ phong cách low-poly chibi. Người chơi đi bộ bằng WASD hoặc joystick, gặp NPC, nhận nhiệm vụ về tư tưởng Hồ Chí Minh, nhận XP và huy hiệu. Giống một diorama đồ chơi màu sắc tươi sáng.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--blue:#0066cc;--green:#8edb62;--cream:#ffe7a3;--panel:#fffdf4;--ink:#23364d;--line:#e8d9a8}
+@media (prefers-color-scheme:dark){:root{--panel:#fff8e4;--ink:#1d2f45}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",Nunito,system-ui,sans-serif;color:var(--ink);background:#cfe8ff;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+.pill{background:var(--panel);border:3px solid #fff;border-radius:22px;box-shadow:0 4px 0 rgba(0,70,140,.25)}
+#hud{position:fixed;inset:0;pointer-events:none}
+#me{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:10px;align-items:center;padding:8px 14px 8px 8px}
+#av{width:46px;height:46px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-size:26px;border:3px solid #fff}
+#xpb{width:130px;height:12px;background:#e7e0c6;border-radius:9px;overflow:hidden;margin-top:3px}#xpf{height:100%;width:0;background:linear-gradient(90deg,var(--green),#5fc03a);transition:width .6s}
+#me b{font-size:14px}#me small{font-size:11px;opacity:.8}
+#qt{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));width:190px;padding:10px 12px;font-size:13px}
+#qt b{color:var(--blue)}#mm{display:block;margin-top:6px;border-radius:12px;background:#bfe6a0;width:100%}
+#menu{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;pointer-events:auto}
+.btn{font:inherit;font-weight:700;background:var(--panel);color:var(--ink);border:3px solid #fff;border-radius:18px;padding:9px 14px;box-shadow:0 4px 0 rgba(0,70,140,.3);cursor:pointer}
+.btn:active{transform:translateY(2px)}.btn.go{background:var(--blue);color:#fff}
+#prompt{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);padding:8px 18px;font-weight:700;display:none;pointer-events:auto;cursor:pointer}
+kbd{background:var(--blue);color:#fff;border-radius:7px;padding:1px 8px}
+#joy{position:absolute;left:calc(22px + env(safe-area-inset-left,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.45);border:3px solid #fff;pointer-events:auto;display:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:var(--blue);opacity:.85}
+#eb{position:absolute;right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%;font-size:26px;display:none;pointer-events:auto}
+@media (pointer:coarse){#joy,#eb{display:block}#xpb{width:90px}#qt{width:150px;font-size:12px}#mm{display:none}}
+#dlg,#pnl{position:fixed;left:50%;transform:translateX(-50%);width:min(620px,94vw);display:none;padding:16px 18px;max-height:62vh;overflow:auto;z-index:5}
+#dlg{bottom:calc(14px + env(safe-area-inset-bottom,0px))}#pnl{top:12%}
+#dlg h3,#pnl h3{margin:0 0 2px;color:var(--blue)}.role{font-size:12px;opacity:.75;margin-bottom:8px}
+.tag{display:inline-block;background:var(--cream);border-radius:10px;padding:2px 10px;font-size:11px;font-weight:800;margin-bottom:6px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}.fb{background:#eaf6df;border-radius:14px;padding:8px 12px;margin:8px 0;font-size:14px}.fb.bad{background:#fde8e0}
+textarea{width:100%;height:110px;border-radius:14px;border:3px solid var(--line);padding:8px;font:inherit;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-30px) scale(.8);opacity:0;padding:16px 26px;text-align:center;font-weight:800;font-size:20px;z-index:9;pointer-events:none;transition:.5s}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#start{position:fixed;inset:0;z-index:20;background:linear-gradient(#9fd4ff,#d9f2c4);display:grid;place-items:center;text-align:center;padding:16px}
+#start .box{max-width:460px;padding:22px}#start h1{margin:0;color:var(--blue);font-size:30px}#bar{height:14px;background:#e7e0c6;border-radius:9px;overflow:hidden;margin:14px 0}#barf{height:100%;width:0;background:var(--green);transition:width .3s}
+.bd{display:inline-block;width:46%;margin:2%;padding:10px 4px;border-radius:14px;background:#f0ead2;font-size:13px}.bd.on{background:var(--cream);font-weight:800}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="me" class="pill"><div id="av">🎓</div><div><b>Tân sinh viên</b> <small id="lv">Cấp 1</small><div id="xpb"><div id="xpf"></div></div><small id="xpt">0 / 100 XP</small></div></div>
+ <div id="qt" class="pill"><b>Nhiệm vụ</b><div id="qcur">Đến gặp Thầy Minh ở quảng trường</div><canvas id="mm" width="180" height="180"></canvas></div>
+ <div id="prompt" class="pill">Nhấn <kbd>E</kbd> để tương tác</div>
+ <div id="joy"><div id="knob"></div></div><button id="eb" class="btn go">E</button>
+ <div id="menu"><button class="btn" data-p="q">📜 Nhiệm vụ</button><button class="btn" data-p="p">🙂 Hồ sơ</button><button class="btn" data-p="b">🏅 Huy hiệu</button><button class="btn" data-p="s">⚙️ Cài đặt</button></div>
+</div>
+<div id="dlg" class="pill"></div><div id="pnl" class="pill"></div><div id="toast" class="pill"></div>
+<div id="start"><div class="box pill"><h1>MTU YOUTH CAMPUS</h1><div>Hành trình Lý luận trẻ 2.0</div><div id="bar"><div id="barf"></div></div>
+<div id="guide" style="display:none;text-align:left;font-size:14px;line-height:1.6"><b>Cách chơi</b><br>🖥️ <kbd>W A S D</kbd> / phím mũi tên: di chuyển, <kbd>Shift</kbd>: chạy<br>💬 <kbd>E</kbd>: nói chuyện với NPC có dấu <b>!</b><br>📱 Joystick bên trái, nút E bên phải<br>⭐ Hoàn thành nhiệm vụ để nhận XP và huy hiệu.<br><br><button id="go" class="btn go" style="width:100%;font-size:18px">Bắt đầu khám phá</button></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const QUESTS=[
+{id:'q1',npc:0,type:'DISCOVER',xp:40,badge:'🧭 Người khám phá',title:'Từ bến Nhà Rồng',
+ intro:`Ngày 5/6/1911, người thanh niên Nguyễn Tất Thành rời bến Nhà Rồng (Sài Gòn) để đi tìm con đường cứu nước. Em hãy suy ngẫm: điều gì ở hành trình ấy vẫn còn giá trị với sinh viên hôm nay?`,
+ mentor:`Sinh viên có thể học ở Bác tinh thần mục tiêu rõ ràng, dám bước ra khỏi vùng quen thuộc và học hỏi từ thực tiễn. (Nội dung mẫu, chờ kho tài liệu được thẩm định.)`,
+ opts:[`Chờ mọi điều kiện thật thuận lợi rồi mới bắt đầu.`,`Có lý tưởng rõ ràng, dám bước ra khỏi vùng an toàn và học hỏi không ngừng.`,`Chỉ làm theo con đường người đi trước đã chọn.`],ans:1,
+ fb:[`Hành trình năm 1911 bắt đầu khi điều kiện còn rất khó khăn. Em thử chọn lại nhé.`,`Chính xác! Lý tưởng + dũng khí + tinh thần học hỏi là hành trang của người thanh niên.`,`Bác đã chủ động tìm một con đường mới. Em thử chọn lại nhé.`]},
+{id:'q2',npc:2,type:'CHALLENGE',xp:50,badge:'🛡️ Bản lĩnh',title:'Bài tập nhóm sát hạn',
+ intro:`Nhóm em sắp hết hạn nộp bài tập lớn. Một bạn đề nghị chép bài khóa trước, sửa vài chỗ rồi nộp cho kịp. Cả nhóm đều mệt. Em sẽ làm gì?`,
+ mentor:`Đạo đức Hồ Chí Minh nhấn mạnh cần, kiệm, liêm, chính, chí công vô tư. Trung thực trong học tập là biểu hiện rất gần gũi của “liêm, chính”. (Nội dung mẫu.)`,
+ opts:[`Im lặng cho xong việc, miễn là nộp đúng hạn.`,`Nêu rõ vì sao không nên, đề nghị chia việc phần còn lại và nộp bản trung thực dù chưa hoàn hảo.`,`Từ chối tham gia và để nhóm tự xử lý.`],ans:1,
+ fb:[`Im lặng là tiếp tay cho sai phạm và có thể ảnh hưởng cả nhóm. Thử cách khác nhé.`,`Tuyệt! Em giữ được sự trung thực và vẫn có trách nhiệm với tập thể.`,`Giữ mình trong sạch là tốt, nhưng trách nhiệm với tập thể còn là đồng hành tìm giải pháp. Thử cách khác nhé.`]},
+{id:'q3',npc:1,type:'DEBATE',xp:60,badge:'🎤 Nhà tranh biện',title:'Tranh biện: đạo đức trong thời đại số',
+ intro:`Đề tài: “Học tập và làm theo đạo đức Hồ Chí Minh có còn thiết thực với sinh viên trong thời đại số?” Hãy nêu quan điểm, ít nhất một dẫn chứng và một phản biện (tối thiểu 150 ký tự).`,
+ mentor:`Gợi ý hướng lập luận: tính nhất quán của giá trị (trung thực, trách nhiệm) so với sự thay đổi của hình thức (mạng xã hội, thông tin giả). (Nội dung mẫu.)`},
+{id:'q4',npc:3,type:'ACTION',xp:50,badge:'🌱 Hành động xanh',title:'Việc nhỏ, ý nghĩa lớn',
+ intro:`Học đi đôi với hành. Em hãy chọn ít nhất một việc làm cụ thể sẽ thực hiện trong tuần này.`,
+ mentor:`“Làm theo” bắt đầu từ những việc nhỏ, đều đặn và kiểm chứng được. (Nội dung mẫu.)`,
+ acts:[`Tham gia một hoạt động tình nguyện của Đoàn – Hội.`,`Dọn dẹp và phân loại rác ở phòng học hoặc ký túc xá.`,`Giúp một bạn theo kịp bài học.`,`Trung thực tuyệt đối trong mọi bài kiểm tra tuần này.`]},
+{id:'q5',npc:4,type:'DISCOVER',xp:40,badge:'🌳 Trồng người',title:'Vì lợi ích trăm năm',
+ intro:`Năm 1958, Chủ tịch Hồ Chí Minh nói: “Vì lợi ích mười năm thì phải trồng cây, vì lợi ích trăm năm thì phải trồng người.” Theo em, câu nói này nhấn mạnh điều gì?`,
+ mentor:`Câu nói đề cao vai trò của giáo dục và đào tạo con người như một sự nghiệp lâu dài, bền bỉ. (Nội dung mẫu, chờ kho tài liệu được thẩm định.)`,
+ opts:[`Trồng cây quan trọng hơn việc học.`,`Giáo dục, đào tạo con người là sự nghiệp lâu dài, quyết định tương lai đất nước.`,`Chỉ nhà trường mới có trách nhiệm bồi dưỡng thế hệ trẻ.`],ans:1,
+ fb:[`Câu nói dùng hình ảnh trồng cây để so sánh, không phải để xếp hạng. Thử lại nhé.`,`Chính xác! Trồng người là việc lâu dài, cần sự chung tay của cả xã hội, trong đó có chính em.`,`Trách nhiệm thuộc về cả gia đình, nhà trường, xã hội và mỗi người học. Thử lại nhé.`]},
+{id:'q6',npc:5,type:'CHALLENGE',xp:50,badge:'🔍 Tỉnh táo số',title:'Tin nóng trong nhóm chat',
+ intro:`Nhóm lớp đang chia sẻ một bài viết gây sốc về một chính sách mới, chưa rõ nguồn. Nhiều bạn định chia sẻ tiếp cho “nóng”. Em sẽ làm gì?`,
+ mentor:`Tư duy phản biện gồm kiểm tra nguồn, đối chiếu nhiều kênh chính thống và cân nhắc tác động trước khi chia sẻ. (Nội dung mẫu.)`,
+ opts:[`Chia sẻ ngay kẻo mọi người bỏ lỡ.`,`Kiểm tra nguồn, đối chiếu với kênh chính thống, nhắc các bạn chưa chia sẻ khi chưa xác thực.`,`Bình luận chê bai để thể hiện quan điểm.`],ans:1,
+ fb:[`Chia sẻ thông tin chưa kiểm chứng có thể gây hiểu sai và hệ quả cho cộng đồng. Thử lại nhé.`,`Rất tốt! Em vừa giữ bản lĩnh, vừa có trách nhiệm với cộng đồng mạng.`,`Phản ứng cảm tính chưa giúp làm rõ vấn đề. Thử lại nhé.`]},
+{id:'q7',npc:6,type:'ACTION',xp:50,badge:'🌿 Chủ nhật xanh',title:'Ngày Chủ nhật xanh',
+ intro:`Đoàn trường đang tổ chức “Chủ nhật xanh”. Em hãy chọn ít nhất một việc làm cụ thể sẽ tham gia.`,
+ mentor:`Hoạt động tình nguyện là cách rèn luyện trách nhiệm xã hội bằng hành động thiết thực. (Nội dung mẫu.)`,
+ acts:[`Nhặt rác, làm sạch khu vực quanh trường.`,`Trồng hoặc chăm sóc một cây xanh trong khuôn viên.`,`Nhắc bạn bè tiết kiệm điện, nước ở ký túc xá.`,`Chia sẻ thông tin chính thống về hoạt động tình nguyện.`]}];
+const NPCS=[
+{name:'Thầy Minh',role:'Giảng viên Lý luận chính trị',x:0,z:-3,q:'q1',o:{shirt:0xffffff,pants:0x555a66,hair:0x999999,hat:'helmet',bag:0x8b6b3a}},
+{name:'Cô Lan',role:'Thủ thư Thư viện tri thức',x:-10,z:-7,q:'q3',o:{shirt:0xffb6c8,pants:0x6a5a8a,hair:0xf08ab0,bag:0xffd27a}},
+{name:'Bạn Hùng',role:'Bí thư chi Đoàn',x:10,z:-7,q:'q2',o:{shirt:0x0066cc,pants:0x2b3a55,hair:0x222222,bag:0xffe7a3}},
+{name:'Chị Mai',role:'Cán bộ phong trào tình nguyện',x:12,z:4,q:'q4',o:{shirt:0x8edb62,pants:0x3d5a3a,hair:0x5b3a22,hat:'non',bag:0xffffff}},
+{name:'Bác Tư',role:'Bảo vệ cổng trường',x:-2.5,z:14,q:'q5',o:{shirt:0x4f6b3a,pants:0x333a44,hair:0x999999,hat:'helmet',bag:0x8b6b3a}},
+{name:'Bạn Tú',role:'Sinh viên Công nghệ thông tin',x:3,z:-6,q:'q6',o:{shirt:0x7a5cff,pants:0x2b3a55,hair:0x111111,bag:0xffd23f}},
+{name:'Cô Hoa',role:'Cán bộ Đoàn trường',x:-12,z:7,q:'q7',o:{shirt:0xffe7a3,pants:0x0066cc,hair:0x3a2a20,bag:0xff8a7a}}];
+const S={xp:0,done:{},sound:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem('mtu')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('mtu',JSON.stringify(S))}catch(e){}};
+
+// ---------- scene ----------
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.shadowMap.enabled=true;renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+$('#game').appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xcfe8ff);scene.fog=new THREE.Fog(0xcfe8ff,38,75);
+const cam=new THREE.PerspectiveCamera(45,1,.1,150);
+scene.add(new THREE.HemisphereLight(0xffffff,0xbfe6a0,.85));
+const sun=new THREE.DirectionalLight(0xfff2d0,.8);sun.position.set(-12,24,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,far:70});scene.add(sun);
+const MC={},mat=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
+const solids=[];const wall=(x,z,w,d)=>solids.push({x,z,w,d});
+function add(g,c,x,y,z){const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+const bx=(w,h,d,c,x,y,z)=>add(new THREE.BoxGeometry(w,h,d),c,x,y+h/2,z);
+function ctex(t,w,h,bg,fg,f){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h)}
+ g.fillStyle=fg;g.font=f;g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,h/2+2);return new THREE.CanvasTexture(c)}
+function sign(t,w,h,x,y,z,bg,fg){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:ctex(t,512,Math.round(512*h/w),bg,fg,'bold 54px sans-serif')}));m.position.set(x,y,z);scene.add(m)}
+function label(t,bg,fg,w,h,f){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(t,w,h,bg,fg,f),depthTest:false}));s.renderOrder=9;return s}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+
+bx(40,1,40,0x8edb62,0,-1,0);bx(40.8,.6,40.8,0x8a5a2b,0,-1.6,0);
+[[3,30,0,3],[30,3,0,-8],[14,3,6,4]].forEach(([w,d,x,z])=>bx(w,.06,d,0xffe7a3,x,0,z));
+const tree=(x,z,s=1)=>{add(new THREE.CylinderGeometry(.25*s,.35*s,2*s,6),0x8a5a2b,x,s,z);[[0,2.6,0,1.5],[.7,2.2,.3,1.1],[-.6,2.3,-.3,1.2]].forEach(([a,b,c,r])=>add(new THREE.IcosahedronGeometry(r*s,1),0x5fc03a,x+a*s,b*s,z+c*s));wall(x,z,1.2,1.2)};
+[[-16,-3],[16,-2],[-16,10],[16,13],[-6,-14],[3,-15],[-17,-16],[17,-16],[-8,12],[-15,16]].forEach(([x,z])=>tree(x,z,1+rnd()*.3));
+const lamp=(x,z)=>{add(new THREE.CylinderGeometry(.08,.1,3.6,6),0x1f2a3a,x,1.8,z);add(new THREE.SphereGeometry(.28,8,6),0xfff2a0,x,3.7,z);wall(x,z,.4,.4)};
+[[-2.2,8],[2.2,8],[-2.2,-1],[2.2,-1],[-2.2,-10],[2.2,-10]].forEach(([x,z])=>lamp(x,z));
+const bench=(x,z,ry)=>{const g=new THREE.Group();[[1.8,.15,.6,0,.6,0],[1.8,.5,.12,0,.95,-.3]].forEach(([w,h,d,a,b,c])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(0xc98a4b));m.position.set(a,b,c);m.castShadow=true;g.add(m)});g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);wall(x,z,ry?.7:1.9,ry?1.9:.7)};
+bench(5,-4,0);bench(-5,-4,0);bench(5,10,Math.PI);bench(11,9,0);
+bx(3.2,.05,2.2,0xff8a7a,-7,0,3);bx(3.2,.05,2.2,0x8ab8ff,7,0,-1);
+// gate
+[-4.5,4.5].forEach(x=>{bx(1.2,5,1.2,0x0066cc,x,0,18);wall(x,18,1.4,1.4)});bx(11,1.6,1.2,0x0066cc,0,5,18);bx(11.4,.3,1.5,0xffe7a3,0,6.6,18);
+sign('MTU YOUTH CAMPUS',10,1.2,0,5.8,18.62,'#0066cc','#ffe7a3');sign('ĐẠI HỌC XÂY DỰNG MIỀN TÂY',10,.7,0,4.9,18.62,'#0066cc','#fff');
+bx(1.5,1,.6,0xffffff,-9,0,19);
+// buildings
+function building(x,z,w,d,h,wc,rc,t,sc){bx(w,h,d,wc,x,0,z);const r=add(new THREE.ConeGeometry((w/2+.5)*1.414,2.4,4),rc,x,h+1.2,z);r.rotation.y=Math.PI/4;r.scale.z=(d+1)/(w+1);
+ bx(1.6,2.2,.2,0x8a5a2b,x,0,z+d/2+.1);[-w/3,w/3].forEach(o=>bx(1.2,1.2,.2,0xbfe3ff,x+o,1.2,z+d/2+.1));sign(t,w*.7,1,x,h-.6,z+d/2+.15,sc,'#fff');wall(x,z,w,d)}
+building(-10,-13,8,5,4.5,0xfff0c8,0xd2603a,'THƯ VIỆN TRI THỨC','#0066cc');
+building(10,-13,8,5,4.5,0xdff3ff,0x0066cc,'NHÀ ĐOÀN – HỘI','#2f8f2f');
+bx(.12,5,.12,0xdddddd,14.5,0,-9.5);const fl=new THREE.Mesh(new THREE.PlaneGeometry(2,1.3),new THREE.MeshBasicMaterial({map:ctex('★',128,84,'#0066cc','#ffe049','bold 64px sans-serif'),side:2}));fl.position.set(15.5,4.3,-9.5);scene.add(fl);
+for(let i=0;i<3;i++)bx(.6,.9,.15,0xffe7a3,6.5+i*.9,.4,-10.4);
+// garden
+bx(8,.15,5,0x7a5230,12,0,9);[[-3,0],[3,0]].forEach(([a])=>0);
+for(let i=0;i<26;i++){add(new THREE.SphereGeometry(.22,6,5),[0xff7aa8,0xffd23f,0xffffff,0xb48cff][i%4],8.4+rnd()*7.2,.3,6.8+rnd()*4.4)}
+add(new THREE.CylinderGeometry(.7,.7,.9,10),0xc98a4b,14.5,.45,12);
+bx(.15,.8,6,0xffffff,8,0,9);
+const decor=[];
+[[-7.6,3,0xff8a7a,0x222222],[-6.2,3.4,0xffffff,0x6b3b1e],[7.4,-1,0x0066cc,0xf2c14e],[6.6,-.2,0xffffff,0x222222],[-4,-6,0x0066cc,0xf08ab0],[4,5,0xffffff,0x3a2a20]].forEach(([x,z,s,h],i)=>{const c=chibi({shirt:s,pants:0x2b3a55,hair:h,bag:0xffe7a3});c.position.set(x,0,z);c.rotation.y=i*1.3;scene.add(c);decor.push(c)});
+
+// ---------- characters ----------
+function chibi(o){const g=new THREE.Group(),sk=0xffd9b8;
+ const L=(c,geo,x,y,z)=>{const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+ const pv=(c,x,y,w,h)=>{const p=new THREE.Group();p.position.set(x,y,0);const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),mat(c));m.position.y=-h/2;m.castShadow=true;p.add(m);g.add(p);return p};
+ L(o.shirt,new THREE.BoxGeometry(.7,.75,.45),0,1,0);L(sk,new THREE.SphereGeometry(.62,14,10),0,1.85,0);
+ L(o.hair,new THREE.SphereGeometry(.66,14,8,0,6.283,0,1.9),0,1.9,-.05);
+ [-.22,.22].forEach(x=>L(0x222222,new THREE.SphereGeometry(.07,6,5),x,1.8,.57));
+ L(o.bag||0x0066cc,new THREE.BoxGeometry(.55,.6,.25),0,1.05,-.35);
+ if(o.hat==='non')L(0xe8c77a,new THREE.ConeGeometry(.95,.45,12),0,2.5,0);
+ if(o.hat==='helmet'){L(0x4f6b3a,new THREE.SphereGeometry(.7,12,8,0,6.283,0,1.5),0,2.0,0);L(0x4f6b3a,new THREE.CylinderGeometry(.85,.85,.06,12),0,2.02,0)}
+ g.userData={ll:pv(o.pants,-.17,.64,.28,.64),lr:pv(o.pants,.17,.64,.28,.64),al:pv(o.shirt,-.47,1.34,.2,.6),ar:pv(o.shirt,.47,1.34,.2,.6)};
+ g.scale.setScalar(1.1);return g}
+function swing(g,p,a){const u=g.userData;u.ll.rotation.x=Math.sin(p)*a;u.lr.rotation.x=-Math.sin(p)*a;u.al.rotation.x=-Math.sin(p)*a;u.ar.rotation.x=Math.sin(p)*a}
+const player=chibi({shirt:0xffffff,pants:0x2b3a55,hair:0x3a2a20,bag:0x0066cc});player.position.set(0,0,15);scene.add(player);
+NPCS.forEach((n,i)=>{n.g=chibi(n.o);n.g.position.set(n.x,0,n.z);n.g.rotation.y=Math.PI*(n.z<0?0:.2);scene.add(n.g);wall(n.x,n.z,1,1);
+ const t=label(n.name,'rgba(255,253,244,.95)','#0066cc',256,64,'bold 34px sans-serif');t.scale.set(3,.75,1);t.position.set(n.x,3.5,n.z);scene.add(t);
+ n.m=label('!','#ffd23f','#0066cc',96,96,'bold 70px sans-serif');n.m.scale.set(1,1,1);scene.add(n.m)});
+
+// ---------- input ----------
+const keys={};let jx=0,jz=0,open=false,near=null,ac;
+addEventListener('keydown',e=>{keys[e.code]=1;if(/Arrow|Space/.test(e.code)&&!open)e.preventDefault();if(e.code==='KeyE'&&!/TEXTAREA/.test(e.target.tagName))interact();if(e.code==='Escape')closeAll()});
+addEventListener('keyup',e=>keys[e.code]=0);
+const joy=$('#joy'),kn=$('#knob');
+function jm(e){const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}jx=x;jz=y;kn.style.transform=`translate(${x*35}px,${y*35}px)`}
+joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);jm(e)});joy.addEventListener('pointermove',e=>{if(e.buttons)jm(e)});
+['pointerup','pointercancel'].forEach(t=>joy.addEventListener(t,()=>{jx=jz=0;kn.style.transform=''}));
+$('#eb').onclick=interact;$('#prompt').onclick=interact;
+function beep(f){if(!S.sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.12)}catch(e){}}
+
+// ---------- UI ----------
+const lvl=()=>Math.floor(S.xp/100)+1;
+function hud(){$('#lv').textContent='Cấp '+lvl();$('#xpf').style.width=(S.xp%100)+'%';$('#xpt').textContent=(S.xp%100)+' / 100 XP';
+ const q=QUESTS.find(q=>!S.done[q.id]);$('#qcur').textContent=q?`${q.type}: ${q.title} (gặp ${NPCS[q.npc].name})`:'Bạn đã hoàn thành mọi nhiệm vụ! 🎉';
+ NPCS.forEach(n=>{n.m.material.map=ctex(S.done[n.q]?'✓':'!',96,96,S.done[n.q]?'#8edb62':'#ffd23f','#0066cc','bold 70px sans-serif');n.m.material.needsUpdate=true})}
+function toast(t){const e=$('#toast');e.innerHTML=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2600)}
+function closeAll(){$('#dlg').style.display=$('#pnl').style.display='none';open=false}
+function finish(q){if(S.done[q.id])return;S.done[q.id]=1;const before=lvl();S.xp+=q.xp;save();hud();beep(660);setTimeout(()=>beep(880),130);
+ toast(`⭐ +${q.xp} XP<br>Huy hiệu mới: ${q.badge}${lvl()>before?'<br>🎉 Lên cấp '+lvl()+'!':''}`)}
+function dialog(n){const q=QUESTS.find(x=>x.id===n.q),d=$('#dlg');open=true;d.style.display='block';
+ const head=`<h3>${n.name}</h3><div class="role">${n.role}</div><span class="tag">${q.type} · +${q.xp} XP</span> <b>${q.title}</b>`;
+ const mentor=`<button class="btn" id="mt">🤖 AI Mentor (mẫu)</button>`;
+ const foot=(extra='')=>`<div class="row">${extra}${mentor}<button class="btn" id="cl">Đóng</button></div><div id="ex"></div>`;
+ const wire=()=>{$('#cl').onclick=closeAll;$('#mt').onclick=()=>$('#ex').innerHTML=`<div class="fb">${q.mentor}<br><small>Dữ liệu mẫu, chưa kết nối AI thật. Nội dung chính thức cần được kiểm duyệt.</small></div>`};
+ if(S.done[q.id]){d.innerHTML=head+`<p>Em đã hoàn thành nhiệm vụ này rồi. Cảm ơn em, hãy tiếp tục khám phá nhé!</p>`+foot();wire();return}
+ if(q.opts){d.innerHTML=head+`<p>${q.intro}</p>`+q.opts.map((o,i)=>`<button class="btn opt" data-i="${i}">${'ABC'[i]}. ${o}</button>`).join('')+`<div id="res"></div>`+foot();wire();
+  d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,ok=i===q.ans;$('#res').innerHTML=`<div class="fb ${ok?'':'bad'}">${q.fb[i]}</div>`;if(ok){finish(q);d.querySelectorAll('.opt').forEach(x=>x.disabled=true)}})}
+ else if(q.type==='DEBATE'){d.innerHTML=head+`<p>${q.intro}</p><textarea id="ta" placeholder="Viết lập luận của em..."></textarea><div id="res"></div>`+foot(`<button class="btn go" id="sb">Gửi lập luận</button>`);wire();
+  $('#sb').onclick=()=>{const t=$('#ta').value.trim();if(t.length<150){$('#res').innerHTML=`<div class="fb bad">Em hãy viết thêm nhé (${t.length}/150 ký tự).</div>`;return}
+   const c=[[/vì|bởi|do đó|nên/i,'Có lý lẽ rõ ràng'],[/ví dụ|chẳng hạn|thực tế/i,'Có dẫn chứng cụ thể'],[/tuy nhiên|mặc dù|dù vậy|ngược lại/i,'Có xét đến phản biện']];
+   $('#res').innerHTML=`<div class="fb"><b>🎤 AI Debate Coach (gợi ý mẫu)</b><br>${c.map(([r,l])=>(r.test(t)?'✅ ':'💡 Hãy bổ sung: ')+l).join('<br>')}<br><small>Đây là gợi ý theo từ khóa, chưa phải AI thật. Bài viết cần giảng viên duyệt.</small></div>`;finish(q)}}
+ else{d.innerHTML=head+`<p>${q.intro}</p>`+q.acts.map((a,i)=>`<label style="display:block;margin:6px 0"><input type="checkbox" class="ck"> ${a}</label>`).join('')+`<div id="res"></div>`+foot(`<button class="btn go" id="sb">Cam kết</button>`);wire();
+  $('#sb').onclick=()=>{if(!d.querySelector('.ck:checked'))return $('#res').innerHTML=`<div class="fb bad">Hãy chọn ít nhất một việc làm nhé.</div>`;$('#res').innerHTML=`<div class="fb">Tuyệt vời! Hãy biến cam kết thành hành động thật nhé. 💪</div>`;finish(q)}}}
+function interact(){if(open||!near)return;beep(520);dialog(near)}
+function panel(k){open=true;const p=$('#pnl');p.style.display='block';let h='';
+ if(k==='q')h=`<h3>📜 Nhiệm vụ</h3>`+QUESTS.map(q=>`<p>${S.done[q.id]?'✅':'⬜'} <span class="tag">${q.type}</span> <b>${q.title}</b><br><small>Gặp ${NPCS[q.npc].name} · +${q.xp} XP</small></p>`).join('');
+ if(k==='p')h=`<h3>🙂 Hồ sơ</h3><p>Tân sinh viên MTU<br>Cấp ${lvl()} · ${S.xp} XP<br>Nhiệm vụ: ${Object.keys(S.done).length}/${QUESTS.length}</p>`;
+ if(k==='b')h=`<h3>🏅 Huy hiệu</h3>`+QUESTS.map(q=>`<span class="bd ${S.done[q.id]?'on':''}">${S.done[q.id]?q.badge:'🔒 Chưa mở'}</span>`).join('');
+ if(k==='s')h=`<h3>⚙️ Cài đặt</h3><label><input type="checkbox" id="snd" ${S.sound?'checked':''}> Âm thanh</label><p>Chất lượng đồ họa: <select id="qs"><option value="1">Thấp (máy yếu)</option><option value="2" selected>Cao</option></select></p><button class="btn" id="rs">Chơi lại từ đầu</button>`;
+ p.innerHTML=h+`<div class="row"><button class="btn" id="pc">Đóng</button></div>`;$('#pc').onclick=closeAll;
+ if(k==='s'){$('#snd').onchange=e=>{S.sound=e.target.checked;save()};$('#qs').onchange=e=>{const v=+e.target.value;renderer.setPixelRatio(Math.min(devicePixelRatio,v));sun.castShadow=v>1;resize()};$('#rs').onclick=()=>{S.xp=0;S.done={};save();hud();closeAll()}}}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>panel(b.dataset.p));
+
+// ---------- loop ----------
+const R=.55;const hit=(x,z)=>solids.some(s=>Math.abs(x-s.x)<s.w/2+R&&Math.abs(z-s.z)<s.d/2+R);
+let ph=0,t0=0,started=false;const mm=$('#mm').getContext('2d');
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+function minimap(){mm.clearRect(0,0,180,180);mm.fillStyle='#bfe6a0';mm.fillRect(0,0,180,180);const p=(x,z)=>[(x+20)*4.5,(z+20)*4.5];
+ mm.fillStyle='#ffe7a3';mm.fillRect(67,0,45,180);mm.fillRect(0,50,180,22);solids.filter(s=>s.w>5).forEach(s=>{const[a,b]=p(s.x-s.w/2,s.z-s.d/2);mm.fillStyle='#b98a5a';mm.fillRect(a,b,s.w*4.5,s.d*4.5)});
+ NPCS.forEach(n=>{const[a,b]=p(n.x,n.z);mm.fillStyle=S.done[n.q]?'#5fc03a':'#ffb400';mm.beginPath();mm.arc(a,b,6,0,7);mm.fill()});
+ const[a,b]=p(player.position.x,player.position.z);mm.fillStyle='#0066cc';mm.strokeStyle='#fff';mm.lineWidth=3;mm.beginPath();mm.arc(a,b,7,0,7);mm.fill();mm.stroke()}
+function tick(t){requestAnimationFrame(tick);const dt=Math.min((t-t0)/1000,.05);t0=t;if(!started){renderer.render(scene,cam);return}
+ let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+jz;
+ const l=Math.hypot(x,z);let moving=l>.1&&!open;
+ if(moving){if(l>1){x/=l;z/=l}const sp=(keys.ShiftLeft||keys.ShiftRight?8:5)*dt,p=player.position;
+  let nx=Math.max(-18.5,Math.min(18.5,p.x+x*sp)),nz=Math.max(-18.5,Math.min(19.2,p.z+z*sp));
+  if(!hit(nx,p.z))p.x=nx;if(!hit(p.x,nz))p.z=nz;
+  let a=Math.atan2(x,z),d=a-player.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));player.rotation.y+=d*Math.min(1,dt*14);ph+=dt*(keys.ShiftLeft?14:10);swing(player,ph,.8)}
+ else swing(player,0,0);
+ player.position.y=moving?Math.abs(Math.sin(ph))*.08:0;
+ decor.forEach((c,i)=>c.position.y=Math.abs(Math.sin(t/500+i))*.05);
+ near=null;let best=3.2;NPCS.forEach((n,i)=>{const d=Math.hypot(n.x-player.position.x,n.z-player.position.z);if(d<best){best=d;near=n}
+  n.m.position.set(n.x,2.9+Math.sin(t/300+i)*.12,n.z);n.m.scale.set(1,1,1)});
+ NPCS.forEach(n=>{if(n===near)n.g.rotation.y=Math.atan2(player.position.x-n.x,player.position.z-n.z)});
+ $('#prompt').style.display=near&&!open?'block':'none';$('#eb').style.opacity=near&&!open?1:.45;
+ const k=innerWidth/innerHeight<1?1.5:1,tg=new THREE.Vector3(player.position.x,11*k,player.position.z+10.5*k);
+ cam.position.lerp(tg,1-Math.exp(-dt*5));cam.lookAt(player.position.x,1,player.position.z-1);
+ minimap();renderer.render(scene,cam)}
+requestAnimationFrame(tick);hud();
+let pr=0;const iv=setInterval(()=>{pr+=25;$('#barf').style.width=pr+'%';if(pr>=100){clearInterval(iv);$('#guide').style.display='block'}},250);
+$('#go').onclick=()=>{$('#start').style.display='none';started=true;beep(440)};
+</script>
+</body>
+</html>
